@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>双板滑雪智能教练 — 预览</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b121c;--surface:#131f30;--elevated:#1a2d42;--border:#243d58;--text:#e4ecf4;--dim:#8da4ba;--muted:#4a6882;--accent:#f04a5a;--green:#22c55e;--amber:#f59e0b;--blue:#4d8fd9;--orange:#f08440;--cyan:#5bbcd6;--radius:12px;--radius-sm:8px}
+body{font-family:system-ui,sans-serif;background:linear-gradient(180deg,#0b121c 0%,#0f1a28 40%,#111e30 100%);color:var(--text);min-height:100dvh;padding:8px;max-width:800px;margin:0 auto;user-select:none;-webkit-user-select:none}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 0%,rgba(80,140,200,.04) 0%,transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(60,100,160,.03) 0%,transparent 50%);pointer-events:none;z-index:0}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;flex-wrap:wrap;position:relative;z-index:1}
+.topbar .brand{display:flex;align-items:center;gap:8px;flex:1}
+.topbar .icon{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#4d8fd9,#5bbcd6);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 0 12px rgba(77,143,217,.25)}
+.topbar h1{font-size:14px;font-weight:600}.topbar span{font-size:10px;color:var(--dim);display:block}
+.status{display:flex;align-items:center;gap:4px;font-size:11px;padding:4px 10px;border-radius:14px;font-weight:500}
+.status.on{background:rgba(34,197,94,.12);color:var(--green)}.status.off{background:rgba(244,63,94,.12);color:var(--accent)}
+.status .dot{width:7px;height:7px;border-radius:50%}.status.on .dot{background:var(--green)}.status.off .dot{background:var(--accent)}
+.timer{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:8px;position:relative;z-index:1}
+.panel h3{font-size:11px;font-weight:600;color:var(--dim);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.ski-canvas-wrap canvas{width:100%;display:block;border-radius:var(--radius-sm);background:linear-gradient(180deg,#0f1e30 0%,#162a40 50%,#1a3048 100%);cursor:grab}
+.ski-hint{text-align:center;font-size:9px;color:var(--muted);margin-top:4px}
+.sensor-row{display:flex;gap:8px;text-align:center;margin-top:4px}
+.sensor-badge{flex:1;padding:6px;border-radius:6px;background:var(--elevated);font-size:10px}
+.sensor-badge .status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px}
+.sensor-badge .ok{background:var(--green)}.sensor-badge .none{background:var(--accent)}
+.vital-row{display:flex;gap:8px;margin-top:10px}
+.vital-box{flex:1;text-align:center;padding:8px;background:var(--elevated);border-radius:var(--radius-sm)}
+.vital-box .val{font-size:18px;font-weight:700}.vital-box .lbl{font-size:9px;color:var(--dim)}
+.btn{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--elevated);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn:hover{border-color:var(--accent)}.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.accent2{background:var(--green);border-color:var(--green);color:#fff}
+.btn.accent3{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.voice-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--elevated);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.voice-btn.on{background:rgba(34,197,94,.15);border-color:var(--green)}
+.voice-btn.off{background:rgba(244,63,94,.08);border-color:var(--accent);opacity:.6}
+.mode-tab{display:flex;gap:0;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.mode-tab button{padding:5px 14px;border:none;background:var(--elevated);color:var(--text);font-size:11px;cursor:pointer;font-family:inherit;transition:all .2s}
+.mode-tab button.active{background:linear-gradient(135deg,#4d8fd9,#5bbcd6);color:#fff;box-shadow:0 0 10px rgba(77,143,217,.3)}
+.evt-log{max-height:160px;overflow-y:auto;font-size:10px}
+.evt-item{padding:6px 8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px}
+.evt-item .evt-time{color:var(--dim);flex-shrink:0}
+.fall-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(180,20,0,.95);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.fall-overlay.show{display:flex;animation:fallFlash .8s infinite}
+@keyframes fallFlash{0%,100%{background:rgba(180,20,0,.95)}50%{background:rgba(220,50,20,.95)}}
+.fall-title{font-size:28px;font-weight:900;color:#fff;margin-bottom:8px}
+.fall-sub{font-size:14px;color:rgba(255,255,255,.8);margin-bottom:20px}
+.fall-dismiss{padding:10px 24px;border-radius:8px;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-size:14px;cursor:pointer;font-family:inherit;font-weight:700}
+.sim-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:rgba(59,130,246,.1);border:1px dashed rgba(59,130,246,.3);border-radius:var(--radius-sm);margin-bottom:8px;font-size:10px}
+.sim-bar .sim-label{color:var(--blue);font-weight:600;margin-right:4px}
+.sim-bar button{padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--elevated);color:var(--text);font-size:10px;cursor:pointer;font-family:inherit}
+.slider-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.slider-row label{font-size:10px;color:var(--dim);min-width:50px;text-align:right}
+.slider-row input[type=range]{flex:1;accent-color:var(--accent)}
+.slider-row .slider-val{font-size:10px;color:var(--text);min-width:30px;text-align:left}
+.dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.dev-item{text-align:center;padding:4px;background:var(--bg);border-radius:4px;font-size:10px}
+.dev-item .dev-val{font-size:14px;font-weight:700}.dev-item .dev-lbl{color:var(--dim)}
+.dev-item.warn .dev-val{color:var(--accent)}
+.score-wrap{text-align:center;margin-top:10px;display:none}
+.score-num{font-size:42px;font-weight:900;line-height:1}.score-grade{font-size:24px;font-weight:700;margin-left:8px}
+.grade-S{color:#ffd700}.grade-A{color:var(--green)}.grade-B{color:var(--blue)}.grade-C{color:var(--orange)}.grade-D{color:var(--accent)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="sim-bar"><span class="sim-label">🧪 模拟控制</span>
+  <button onclick="simNormal()">🏔 正常滑行</button>
+  <button onclick="simLeanBack()">↺ 后仰</button>
+  <button onclick="simAsym()">⚖ 不对称</button>
+  <button onclick="simCarve()">🔄 平行转弯</button>
+  <button onclick="simFallEvent()">⚠ 摔倒</button>
+  <button onclick="resetSim()">🔁 重置</button>
+</div>
+<div class="topbar">
+  <div class="brand"><div class="icon">⛷</div><div><h1>双板滑雪智能教练</h1><span>双脚姿态对比 · 实时震动反馈 · 模拟预览</span></div></div>
+  <div class="mode-tab">
+    <button id="tabCoach" onclick="setMode('coach')">🎓 教练</button>
+    <button id="tabStudent" class="active" onclick="setMode('student')">🎿 学生</button>
+  </div>
+  <button class="voice-btn on" id="voiceBtn" onclick="toggleVoice()">🔊</button>
+  <div class="status on" id="connStatus"><span class="dot"></span><span>模拟模式</span></div>
+  <div class="timer" id="timerDisplay">00:00</div>
+</div>
+<div class="grid">
+  <div class="panel"><h3>⛷ 滑雪姿态 <span style="font-size:9px;font-weight:400;color:var(--green)" id="mpuStatus">(模拟中)</span></h3>
+    <div class="ski-canvas-wrap"><canvas id="skiCanvas" width="300" height="240"></canvas></div>
+    <div class="ski-hint">🖱 拖动旋转查看</div>
+    <div class="sensor-row">
+      <div class="sensor-badge"><span class="status-dot ok" id="ldot"></span> 左脚 <span id="lRollBadge">0°</span></div>
+      <div class="sensor-badge"><span class="status-dot ok" id="rdot"></span> 右脚 <span id="rRollBadge">0°</span></div>
+    </div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn" onclick="log('模拟校准左脚')">校准左脚</button>
+      <button class="btn" onclick="log('模拟校准右脚')">校准右脚</button>
+      <button class="btn" style="color:var(--accent)" onclick="simFallEvent()">模拟摔倒</button>
+    </div>
+  </div>
+  <div class="panel"><h3>📊 实时数据</h3>
+    <div class="vital-row"><div class="vital-box"><div class="val" style="color:var(--cyan)" id="lRollVal">0°</div><div class="lbl">左脚立刃</div></div><div class="vital-box"><div class="val" style="color:var(--orange)" id="rRollVal">0°</div><div class="lbl">右脚立刃</div></div></div>
+    <div class="vital-row"><div class="vital-box"><div class="val" id="asymVal">0°</div><div class="lbl">不对称度</div></div><div class="vital-box"><div class="val" id="leanVal">0°</div><div class="lbl">重心后仰</div></div></div>
+    <!-- Coach controls -->
+    <div id="coachCtrls" class="hidden" style="margin-top:10px">
+      <span style="font-size:10px;color:var(--dim)">教练录制:</span>
+      <button class="btn accent2" id="recBtn" onclick="toggleRecord()">开始录制</button>
+      <button class="btn" onclick="clearRef()">清除</button>
+      <span style="font-size:9px;color:var(--dim);margin-left:4px" id="recStatus">无参考数据</span>
+    </div>
+    <!-- Student controls -->
+    <div id="studentCtrls" style="margin-top:10px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span style="font-size:10px;color:var(--dim)">对比:</span>
+        <button class="btn accent3" id="stuRecBtn" onclick="toggleStudentRecord()">开始对比</button>
+        <span style="font-size:9px;color:var(--dim)" id="stuRecStatus">就绪</span>
+      </div>
+      <div class="slider-row" style="margin-top:6px">
+        <label>偏差阈值</label>
+        <input type="range" id="thresholdSlider" min="3" max="45" value="10" oninput="updateThreshold(this.value)">
+        <span class="slider-val" id="thresholdVal">10°</span>
+      </div>
+      <div class="dev-grid">
+        <div class="dev-item" id="devLP"><div class="dev-val">0°</div><div class="dev-lbl">左脚俯仰偏差</div></div>
+        <div class="dev-item" id="devLR"><div class="dev-val">0°</div><div class="dev-lbl">左脚立刃偏差</div></div>
+        <div class="dev-item" id="devRP"><div class="dev-val">0°</div><div class="dev-lbl">右脚俯仰偏差</div></div>
+        <div class="dev-item" id="devRR"><div class="dev-val">0°</div><div class="dev-lbl">右脚立刃偏差</div></div>
+      </div>
+      <div class="score-wrap" id="scoreWrap">
+        <span class="score-num" id="scoreNum">--</span>
+        <span class="score-grade" id="scoreGrade"></span>
+        <div style="font-size:10px;color:var(--dim)">得分</div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Motor intensity -->
+<div class="panel"><h3>🔧 马达强度调节</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div>
+      <div class="slider-row"><label style="color:var(--cyan)">左脚马达</label><input type="range" id="intensityL" min="0" max="255" value="200" oninput="updateIntensity('L',this.value)"><span class="slider-val" id="intensityLVal">200</span></div>
+      <div class="btn-row"><button class="btn" onclick="log('测试左脚马达')">测试左脚</button></div>
+    </div>
+    <div>
+      <div class="slider-row"><label style="color:var(--orange)">右脚马达</label><input type="range" id="intensityR" min="0" max="255" value="200" oninput="updateIntensity('R',this.value)"><span class="slider-val" id="intensityRVal">200</span></div>
+      <div class="btn-row"><button class="btn" onclick="log('测试右脚马达')">测试右脚</button></div>
+    </div>
+  </div>
+</div>
+<div class="panel"><h3>📋 事件记录</h3>
+  <div class="evt-log" id="eventLog"><div style="color:var(--dim);font-size:10px;text-align:center;padding:10px">暂无事件</div></div>
+  <div class="btn-row">
+    <button class="btn" onclick="exportCSV()">📥 导出CSV</button>
+    <button class="btn" onclick="clearAll()">🗑 清除</button>
+  </div>
+</div>
+<div class="fall-overlay" id="fallOverlay">
+  <div class="fall-title">⚠ 检测到摔倒！</div>
+  <div class="fall-sub">双脚震动已触发</div>
+  <button class="fall-dismiss" onclick="dismissFall()">我已安全</button>
+</div>
+<script>
+// ============ STATE ============
+let lP=0,lR=0,rP=0,rR=0,lOk=true,rOk=true,lCal=true,rCal=true;
+let gMode='student',recording=false,hasRef=false,sRecording=false,voiceOn=true,evtLog=[];
+let mlI=200,mrI=200,thresh=10,score=-1,grade='';
+let devLP=0,devLR=0,devRP=0,devRR=0;
+let dragLP=0,dragLR=0,dragRP=0,dragRR=0;
+// Coach reference data (recorded angles)
+let refPoints=[],refIdx=0;
+// Sim state
+let simOverride=0; // 0=none, 1=leanBack, 2=asym, 3=carve
+
+// ============ VOICE ============
+function speak(t){if(!voiceOn)return;try{let u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function toggleVoice(){voiceOn=!voiceOn;let b=document.getElementById('voiceBtn');b.textContent=voiceOn?'🔊':'🔇';b.className='voice-btn '+(voiceOn?'on':'off');if(voiceOn)speak('语音已开启')}
+
+// ============ SKI 3D ============
+function drawSki(){
+  let c=document.getElementById('skiCanvas'),W=c.width,H=c.height,ctx=c.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  let cx=W/2,cy=H/2+35,dist=180;
+  let lp=(lOk&&lCal)?lP:dragLP, lr=(lOk&&lCal)?lR:dragLR;
+  let rp=(rOk&&rCal)?rP:dragRP, rr=(rOk&&rCal)?rR:dragRR;
+  const proj=(x,y,z)=>{let s=dist/(dist+z+30);return[cx+x*s,cy-y*s];};
+  const rot=(x,y,z,pr,rr)=>{let y1=y*Math.cos(pr)-z*Math.sin(pr),z1=y*Math.sin(pr)+z*Math.cos(pr),x2=x*Math.cos(rr)+z1*Math.sin(rr),z2=-x*Math.sin(rr)+z1*Math.cos(rr);return[x2,y1,z2];};
+  const drawPoly=(pts)=>{ctx.beginPath();for(let i=0;i<pts.length;i++){let[p]=proj(...pts[i]);i==0?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1])}ctx.closePath();ctx.fill();ctx.stroke()};
+  const line=(a,b)=>{ctx.beginPath();let[p]=proj(...a);ctx.moveTo(p[0],p[1]);[p]=proj(...b);ctx.lineTo(p[0],p[1]);ctx.stroke()};
+  // Ground grid
+  ctx.strokeStyle='rgba(180,200,220,.06)';ctx.lineWidth=1;
+  for(let i=-5;i<=5;i++){let z=i*8;ctx.beginPath();let[p]=proj(-30,-8,z,0,0);ctx.moveTo(p[0],p[1]);[p]=proj(30,-8,z,0,0);ctx.lineTo(p[0],p[1]);ctx.stroke()}
+  let lpr=lp*Math.PI/180,lrr=lr*Math.PI/180;
+  let rpr=rp*Math.PI/180,rrr=rr*Math.PI/180;
+  const SNOW=-7.5, L=-9, R=9;
+  function drawOneSki(skiX,pr,rr,topColor,edgeColor){
+    ctx.fillStyle=topColor;ctx.strokeStyle=edgeColor;ctx.lineWidth=1.8;
+    drawPoly([
+      rot(skiX-2.8,SNOW,-24,pr,rr),rot(skiX+2.8,SNOW,-24,pr,rr),
+      rot(skiX+2.2,SNOW,-10,pr,rr),rot(skiX+1.8,SNOW,0,pr,rr),
+      rot(skiX+2.2,SNOW,10,pr,rr),rot(skiX+3,SNOW,20,pr,rr),
+      rot(skiX+1.5,SNOW+4,26,pr,rr),rot(skiX-1.5,SNOW+4,26,pr,rr),
+      rot(skiX-3,SNOW,20,pr,rr),rot(skiX-2.2,SNOW,10,pr,rr),
+      rot(skiX-1.8,SNOW,0,pr,rr),rot(skiX-2.2,SNOW,-10,pr,rr)
+    ]);
+    ctx.fillStyle='rgba(0,0,0,.4)';ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;
+    drawPoly([rot(skiX-2.5,SNOW-0.1,-3,pr,rr),rot(skiX+2.5,SNOW-0.1,-3,pr,rr),rot(skiX+2.5,SNOW-0.1,3,pr,rr),rot(skiX-2.5,SNOW-0.1,3,pr,rr)]);
+    ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=.6;
+    line(rot(skiX,SNOW-0.15,-22,pr,rr),rot(skiX,SNOW-0.15,22,pr,rr));
+  }
+  drawOneSki(L,lpr,lrr,'#1e3a5c','#4d8fd9');
+  drawOneSki(R,rpr,rrr,'#3d2818','#f08440');
+  // Skier body
+  let bpr=((lp+rp)/2)*Math.PI/180,brr=((lr+rr)/2)*Math.PI/180;
+  ctx.fillStyle='#2a3a50';ctx.strokeStyle='#6a8ab0';ctx.lineWidth=1.5;
+  ctx.beginPath();let[hp]=proj(...rot(0,2,-6,bpr,brr));ctx.arc(hp[0],hp[1],9,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(200,180,100,.7)';ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(hp[0],hp[1]-1,5.5,Math.PI*0.15,Math.PI*0.85);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#c0a888';ctx.lineWidth=2;
+  line(rot(0,-4,-6,bpr,brr),rot(0,-9,-7,bpr,brr));
+  ctx.fillStyle='#c04040';ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.2;
+  drawPoly([rot(-7,-9,-7,bpr,brr),rot(7,-9,-7,bpr,brr),rot(4.5,-20,-7,bpr,brr),rot(-4.5,-20,-7,bpr,brr)]);
+  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.8;
+  line(rot(-4.5,-20,-7,bpr,brr),rot(4.5,-20,-7,bpr,brr));
+  ctx.strokeStyle='#8899aa';ctx.lineWidth=2.5;
+  line(rot(-5,-22,-7,bpr,brr),rot(5,-22,-7,bpr,brr));
+  ctx.strokeStyle='#334455';ctx.lineWidth=3.5;ctx.lineCap='round';
+  line(rot(-4,-22,-7,bpr,brr),rot(L-1,SNOW+0.5,0,((lpr+bpr)/2),((lrr+brr)/2)));
+  line(rot(4,-22,-7,bpr,brr),rot(R+1,SNOW+0.5,0,((rpr+bpr)/2),((rrr+brr)/2)));
+  ctx.strokeStyle='#c04040';ctx.lineWidth=3;ctx.lineCap='butt';
+  line(rot(-7,-12,-7,bpr,brr),rot(-14,-22,-4,bpr,brr));
+  ctx.strokeStyle='#ccc';ctx.lineWidth=1.2;
+  line(rot(-14,-22,-4,bpr,brr),rot(-16,SNOW,-10,bpr,brr));
+  ctx.fillStyle='rgba(200,200,200,.3)';ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=.8;
+  ctx.beginPath();let[bk]=proj(...rot(-16,SNOW+0.5,-10,bpr,brr));ctx.arc(bk[0],bk[1],3,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#c04040';ctx.lineWidth=3;
+  line(rot(7,-12,-7,bpr,brr),rot(14,-22,-4,bpr,brr));
+  ctx.strokeStyle='#ccc';ctx.lineWidth=1.2;
+  line(rot(14,-22,-4,bpr,brr),rot(16,SNOW,-10,bpr,brr));
+  ctx.fillStyle='rgba(200,200,200,.3)';ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=.8;
+  ctx.beginPath();[bk]=proj(...rot(16,SNOW+0.5,-10,bpr,brr));ctx.arc(bk[0],bk[1],3,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+// Mouse/touch drag
+(function(){
+  let c=document.getElementById('skiCanvas'),pressing=false,lx=0,ly=0;
+  c.addEventListener('mousedown',e=>{pressing=true;lx=e.clientX;ly=e.clientY;e.preventDefault()});
+  c.addEventListener('mousemove',e=>{if(!pressing)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;dragRR+=dx*0.3;dragLP-=dy*0.3;dragLR+=dx*0.3;dragRP-=dy*0.3;dragLP=Math.max(-45,Math.min(45,dragLP));dragLR=Math.max(-45,Math.min(45,dragLR));dragRP=Math.max(-45,Math.min(45,dragRP));dragRR=Math.max(-45,Math.min(45,dragRR))});
+  c.addEventListener('mouseup',()=>{pressing=false});c.addEventListener('mouseleave',()=>{pressing=false});
+  c.addEventListener('touchstart',e=>{if(e.touches.length==1){pressing=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY}e.preventDefault()},{passive:false});
+  c.addEventListener('touchmove',e=>{if(!pressing||e.touches.length!=1)return;let dx=e.touches[0].clientX-lx,dy=e.touches[0].clientY-ly;lx=e.touches[0].clientX;ly=e.touches[0].clientY;dragRR+=dx*0.3;dragLP-=dy*0.3;dragLR+=dx*0.3;dragRP-=dy*0.3;dragLP=Math.max(-45,Math.min(45,dragLP));dragLR=Math.max(-45,Math.min(45,dragLR));dragRP=Math.max(-45,Math.min(45,dragRP));dragRR=Math.max(-45,Math.min(45,dragRR));e.preventDefault()},{passive:false});
+  c.addEventListener('touchend',()=>{pressing=false});
+})();
+
+// ============ EVENTS ============
+function log(desc){let ts=new Date().toTimeString().slice(0,8);evtLog.unshift({time:ts,desc});if(evtLog.length>50)evtLog.length=50;renderEvents()}
+function renderEvents(){let h='';evtLog.forEach(e=>{h+='<div class="evt-item"><span class="evt-time">'+e.time+'</span><span>'+e.desc+'</span></div>'});document.getElementById('eventLog').innerHTML=h||'<div style="color:var(--dim);font-size:10px;text-align:center;padding:10px">暂无事件</div>'}
+
+// ============ MODE ============
+function setMode(m){
+  gMode=m;document.getElementById('tabCoach').className=m==='coach'?'active':'';document.getElementById('tabStudent').className=m==='student'?'active':'';
+  document.getElementById('coachCtrls').classList.toggle('hidden',m!=='coach');
+  document.getElementById('studentCtrls').classList.toggle('hidden',m!=='student');
+  if(m==='student'&&!hasRef)speak('请先切换到教练模式录制参考数据');
+}
+
+// ============ COACH RECORDING ============
+function toggleRecord(){
+  let btn=document.getElementById('recBtn');
+  if(recording){btn.textContent='开始录制';btn.className='btn accent2';recording=false;refPoints=[];hasRef=true;log('停止教练录制，共'+refPoints.length+'点');speak('参考数据已保存')}
+  else{btn.textContent='停止录制';btn.className='btn';recording=true;refPoints=[];log('开始教练录制')}
+}
+function clearRef(){refPoints=[];hasRef=false;score=-1;grade='';log('已清除参考数据')}
+
+// ============ STUDENT ============
+function toggleStudentRecord(){
+  let btn=document.getElementById('stuRecBtn');
+  if(sRecording){btn.textContent='开始对比';btn.className='btn accent3';sRecording=false;refIdx=0;
+    // Compute score
+    if(refPoints.length>0){
+      let avg=0,c=0;
+      // Use the deviation values that accumulated during recording
+      avg=(devLP+devLR+devRP+devRR)/4;
+      score=Math.max(0,Math.min(100,Math.round(100-avg*2)));
+      if(score>=95)grade='S';else if(score>=85)grade='A';else if(score>=70)grade='B';else if(score>=50)grade='C';else grade='D';
+      speak('对比完成，得分'+score+'，等级'+grade);
+    }
+    log('停止对比，得分'+(score>=0?score:'--'));
+  }else{
+    btn.textContent='停止对比';btn.className='btn';sRecording=true;refIdx=0;
+    score=-1;grade='';devLP=0;devLR=0;devRP=0;devRR=0;
+    log('开始对比练习');speak('开始对比练习');
+  }
+}
+function updateThreshold(v){thresh=parseInt(v);document.getElementById('thresholdVal').textContent=v+'°'}
+function updateIntensity(side,v){let val=parseInt(v);if(side==='L'){mlI=val;document.getElementById('intensityLVal').textContent=val}else{mrI=val;document.getElementById('intensityRVal').textContent=val}}
+
+// ============ SIM ============
+function simNormal(){simOverride=0;lP=0;lR=0;rP=0;rR=0;dragLP=0;dragLR=0;dragRP=0;dragRR=0}
+function simLeanBack(){simOverride=1;lP=30;rP=28;speak('重心后坐，身体前移')}
+function simAsym(){simOverride=2;lR=22;rR=-8;speak('左右不对称')}
+function simCarve(){simOverride=3;speak('平行转弯')}
+function simFallEvent(){document.getElementById('fallOverlay').classList.add('show');speak('检测到摔倒！');log('模拟摔倒')}
+function dismissFall(){document.getElementById('fallOverlay').classList.remove('show')}
+function resetSim(){simNormal();dismissFall()}
+
+// ============ FEEDBACK ============
+let lastAsymWarn=0,lastLeanWarn=0;
+function checkFeedback(){
+  if(sRecording)return;
+  let asym=Math.abs(lR-rR);
+  if(asym>15&&Date.now()-lastAsymWarn>5000){lastAsymWarn=Date.now();speak('左右不对称')}
+  if(lP>25&&rP>25&&Date.now()-lastLeanWarn>5000){lastLeanWarn=Date.now();speak('重心后坐')}
+}
+
+// ============ TICK ============
+let tickCount=0;
+function tick(){
+  tickCount++;
+  if(!recording&&!sRecording&&simOverride===0){
+    // Free ski: gentle wobble
+    lP+=Math.sin(Date.now()/2800)*1.2;lR+=Math.cos(Date.now()/2300)*1.8;
+    rP+=Math.sin(Date.now()/3000)*1.2;rR+=Math.cos(Date.now()/2500)*1.8;
+    lP=Math.max(-30,Math.min(40,lP));lR=Math.max(-30,Math.min(30,lR));
+    rP=Math.max(-30,Math.min(40,rP));rR=Math.max(-30,Math.min(30,rR));
+    dragLP*=0.98;dragLR*=0.98;dragRP*=0.98;dragRR*=0.98;
+  }
+  if(simOverride===3&&!recording&&!sRecording){
+    // Carve simulation: rhythmic edge changes
+    let phase=Date.now()/1500;
+    lR=20*Math.sin(phase);rR=20*Math.sin(phase+Math.PI);
+    lP=5*Math.sin(phase*0.5);rP=5*Math.sin(phase*0.5);
+  }
+
+  // Coach recording: save current angles to refPoints
+  if(recording&&tickCount%10===0){ // every 2s at 200ms tick
+    refPoints.push({lP,lR,rP,rR});
+    document.getElementById('recStatus').textContent='录制中... '+refPoints.length+' 点';
+  }
+
+  // Student recording: compare against ref
+  if(sRecording&&hasRef&&refPoints.length>0&&tickCount%10===0){
+    if(refIdx<refPoints.length){
+      let ref=refPoints[refIdx];
+      devLP=Math.abs(lP-ref.lP);devLR=Math.abs(lR-ref.lR);
+      devRP=Math.abs(rP-ref.rP);devRR=Math.abs(rR-ref.rR);
+      // Motor sim: log when over threshold
+      if((devLP>thresh||devLR>thresh)&&mlI>0)document.getElementById('devLP').classList.add('warn');
+      if((devRP>thresh||devRR>thresh)&&mrI>0)document.getElementById('devRR').classList.add('warn');
+      refIdx++;
+    }
+  }
+
+  // Update UI
+  document.getElementById('lRollVal').textContent=lR.toFixed(1)+'°';
+  document.getElementById('rRollVal').textContent=rR.toFixed(1)+'°';
+  document.getElementById('asymVal').textContent=Math.abs(lR-rR).toFixed(1)+'°';
+  document.getElementById('leanVal').textContent=Math.max(lP,rP).toFixed(1)+'°';
+  document.getElementById('lRollBadge').textContent=lR.toFixed(1)+'°';
+  document.getElementById('rRollBadge').textContent=rR.toFixed(1)+'°';
+
+  // Student status
+  let ss=document.getElementById('stuRecStatus');
+  if(sRecording)ss.textContent='对比中... ('+refIdx+'/'+refPoints.length+')';
+  else if(score>=0)ss.textContent='得分: '+score+' ('+grade+')';
+  else if(hasRef)ss.textContent='可开始对比 ('+refPoints.length+' 点)';
+  else ss.textContent='等待教练数据';
+
+  // Deviation display
+  document.getElementById('devLP').className='dev-item'+(devLP>thresh?' warn':'');
+  document.getElementById('devLP').querySelector('.dev-val').textContent=devLP.toFixed(1)+'°';
+  document.getElementById('devLR').className='dev-item'+(devLR>thresh?' warn':'');
+  document.getElementById('devLR').querySelector('.dev-val').textContent=devLR.toFixed(1)+'°';
+  document.getElementById('devRP').className='dev-item'+(devRP>thresh?' warn':'');
+  document.getElementById('devRP').querySelector('.dev-val').textContent=devRP.toFixed(1)+'°';
+  document.getElementById('devRR').className='dev-item'+(devRR>thresh?' warn':'');
+  document.getElementById('devRR').querySelector('.dev-val').textContent=devRR.toFixed(1)+'°';
+
+  // Score
+  let sw=document.getElementById('scoreWrap');
+  if(score>=0){sw.style.display='block';document.getElementById('scoreNum').textContent=score;let ge=document.getElementById('scoreGrade');ge.textContent=grade;ge.className='score-grade grade-'+grade}
+  else sw.style.display='none';
+
+  if(!sRecording)checkFeedback();
+  drawSki();
+}
+
+// ============ OTHER ============
+function exportCSV(){if(evtLog.length===0)return alert('无数据');let h='time,event\n';evtLog.forEach(e=>{h+=e.time+','+e.desc+'\n'});let b=new Blob([h],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ski-coach-events.csv';a.click();log('CSV已导出')}
+function clearAll(){evtLog=[];renderEvents()}
+
+let startTime=Date.now();
+setInterval(()=>{let s=Math.floor((Date.now()-startTime)/1000),m=Math.floor(s/60);document.getElementById('timerDisplay').textContent=String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+document.addEventListener('keydown',e=>{if(e.key==='f')simFallEvent();if(e.key==='m')toggleVoice()});
+drawSki();setInterval(tick,200);
+</script>
+</body>
+</html>
